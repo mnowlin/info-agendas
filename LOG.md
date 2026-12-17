@@ -82,9 +82,20 @@ issue.
   Climate Change" -- updated in the manuscript, supplement, CLAUDE.md,
   README, this log, the `analysis.R` header, and the local abstract and
   methodology memo (dated `.bak` copy left as is).
-- **Open**: review the drafted interpretation sentence closing Results.
-  Intro, theory, and Discussion still empty. Consider a footnote on the
-  annual break-test result.
+- **Footnote on the annual break test** added to the Results sentence on
+  the Congress-level break date: by year the slope-only test puts the break
+  in 2015 or 2016 for all four measures (p = .003-.062), hearings and
+  committee votes also peak in 2006-07, and the later dates sit at the end
+  of the candidate range (2016, nine years after) where the test is least
+  reliable. All values inline from `txt$supf_annual` and related entries
+  (Part 8 of `analysis.R`; `num_word()` spells out numbers under ten).
+  Closing sentence interprets the later peak (R control 2015-18 vs D
+  2021-22); user may cut it.
+- **Rendering**: a PDF render can report success yet leave a truncated
+  `_output/info-agendas.pdf` after a OneDrive sync lock; check the file
+  opens (`pdftotext`/`pdfinfo`) and re-render if not.
+- **Open**: review the drafted interpretation sentences (end of Results and
+  the footnote). Intro, theory, and Discussion still empty.
 
 ### Session 8 — 2026-12-17 (Agenda-stage models: hearings, introduction, committee, floor)
 

@@ -859,8 +859,25 @@ txt <- list(
     y <- 1789 + 2 * (sl$break_at - 1)
     list(break_at = paste0(sl$break_at, "th Congress (", y, "-", y + 1, ")"),
          p_joint = fmt_p_txt(j$p), p_slope = fmt_p_txt(sl$p))
+  }),
+  # annual version of the slope-only test (manuscript footnote): break year,
+  # p, and the year of the largest F before 2010 (the earlier peak)
+  supf_annual   = lapply(setNames(stage_dvs, stage_dvs), function(dv) {
+    b  <- break_tests$annual_slope[[dv]]
+    fp <- b$f_path[b$f_path$time < 2010, ]
+    list(year = b$break_at, p = fmt_p_txt(b$p), early_peak = fp$time[which.max(fp$f)])
   })
 )
+txt$annual_break_years <- paste(sort(unique(sapply(txt$supf_annual, `[[`, "year"))),
+                                collapse = " or ")
+txt$annual_last_cand <- break_tests$annual_slope[[1]]$candidates[2]
+txt$annual_n_after   <- max(stages_annual$year) - txt$annual_last_cand + 1
+# spell out numbers under ten in the text
+num_word <- function(n) {
+  if (n < 10) c("zero", "one", "two", "three", "four", "five", "six", "seven",
+                "eight", "nine")[n + 1] else as.character(n)
+}
+txt$annual_n_after <- num_word(txt$annual_n_after)
 
 # --- Standalone check ------------------------------------------------------
 if (sys.nframe() == 0) {

@@ -84,7 +84,9 @@ run `renv::restore()` to reproduce the recorded library.
 - **Manuscript and supplement:** `quarto render` → outputs both documents to
   `_output/` (HTML, PDF, and DOCX; the DOCX uses `custom-reference-doc.docx`).
   On OneDrive, a PDF render can fail with "Operation timed out" when the
-  output file is locked by sync; re-running the render succeeds.
+  output file is locked by sync; re-running the render succeeds. A render
+  can also report success but leave a truncated PDF; if `_output/*.pdf`
+  will not open, render again.
 - **Analysis only:** `Rscript scripts/analysis.R` builds the analysis
   objects without rendering the manuscript -- see the eight-part breakdown
   above.
