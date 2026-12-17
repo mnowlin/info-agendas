@@ -18,11 +18,18 @@
 #   full 1969-2024 series. This is the model the manuscript's Results table
 #   uses.
 # Part 5 -- Figures: hearings per year, and the four problem indicators.
+# Part 6 -- Agenda stages: the Part 4 congressional-attention equation
+#   estimated on four DVs -- hearings, bills introduced, bills receiving a
+#   committee vote, bills receiving a floor vote -- by Congress, 93rd-118th
+#   (1973-2024); OLS, with negative binomial as a robustness check.
 
 library(dplyr)
 library(modelsummary)
 library(ggplot2)
 library(patchwork)
+
+# Significance markers for every model table: dagger for p < .10
+table_stars <- c("\u2020" = .10, "*" = .05, "**" = .01, "***" = .001)
 
 # --- Data ------------------------------------------------------------------
 # gccData.csv: annual series behind Nowlin (2019) Ch. 5, 1980-2016.
@@ -72,7 +79,7 @@ tbl_nowlin2019_repro <- modelsummary(
   list("Climate hearings, 1980-2016" = m_nowlin2019),
   coef_map = coef_map_n2019,
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
-  stars    = c('*' = .05, '**' = .01, '***' = .001),
+  stars    = table_stars,
   title    = "Reproduction of Nowlin (2019), Table 5.1"
 )
 
@@ -189,9 +196,13 @@ tbl_nowlin_comparison <- modelsummary(
   list("Original, 1980-2016" = m_nowlin2019, "Extended, 1969-2024" = m_extended),
   coef_map = coef_map_n2019,
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
-  stars    = c('*' = .05, '**' = .01, '***' = .001),
+  stars    = table_stars,
   title    = "Congressional Attention to Climate Change: Original vs. Extended Series"
 )
+
+# Tables shown in the manuscript (tbl_liu_var, tbl_liu_var_2005, tbl_stages)
+# take no modelsummary title: the chunk's tbl-cap supplies the caption, and
+# setting both prints the caption twice with two table numbers.
 
 # --- Part 4: Liu, Lindquist & Vedlitz (2011)'s two-equation VAR -------------
 # Liu et al. (2011) model media attention (MA, NYT climate articles) and
@@ -263,8 +274,7 @@ tbl_liu_var <- modelsummary(
   list("Media Attention" = m_liu_media, "Congressional Attention" = m_liu_congress),
   coef_map = coef_map_liu,
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
-  stars    = c('*' = .05, '**' = .01, '***' = .001),
-  title    = "Media and Congressional Attention to Climate Change, 1969-2024"
+  stars    = table_stars
 )
 
 # --- Part 4b: same VAR, on Liu et al.'s original 1969-2005 window ----------
@@ -285,8 +295,7 @@ tbl_liu_var_2005 <- modelsummary(
   list("Media Attention" = m_liu_media_2005, "Congressional Attention" = m_liu_congress_2005),
   coef_map = coef_map_liu,
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
-  stars    = c('*' = .05, '**' = .01, '***' = .001),
-  title    = "Media and Congressional Attention to Climate Change, 1969-2005 (cf. Liu et al. 2011)"
+  stars    = table_stars
 )
 
 # --- Part 5: Figures ---------------------------------------------------------
@@ -319,6 +328,246 @@ fig_cei <- ggplot(gccExt, aes(x = year, y = climateIndex)) +
   .indicator_theme
 
 fig_indicators <- (fig_nyt + fig_nsp) / (fig_nkl + fig_cei)
+
+# --- Part 6: Agenda stages -- hearings, introduction, committee, floor -------
+# Four models of the congressional climate agenda, each with the right-hand
+# side of Liu et al.'s congressional-attention equation (Part 4): own lag,
+# media attention (t-1), REP, NKL (t-1), CEI (t-1), IFE (t), IFE (t-1),
+# NSP (t-1). Only the dependent variable changes:
+#   hearings     climate hearings (the Part 2 DV; CA in Part 4)
+#   introduced   climate bills introduced in the period
+#   committee    climate bills receiving a full-committee vote on reporting
+#                that year ("Ordered to be reported", "Reported by ...", a
+#                failed motion to report, or an original measure reported)
+#   floor        climate bills receiving a floor decision in the House or
+#                Senate that year (passage/failure, including voice votes and
+#                suspensions; any recorded floor vote on the bill, incl.
+#                cloture and recommit; any Voteview roll call linked to it)
+# Each bill counts once per stage per year (a bill marked up by two
+# committees in one year counts once); events are dated by the action date,
+# not by the year the bill was introduced.
+#
+# Source: 03-data/climate-bills/ (outside this repo; project copies in
+# data/climate-bills/, git-ignored). climate_bills.csv is the corpus;
+# bill_events.csv (built by build_bill_events.py from the cached
+# Congress.gov / GovInfo action histories) holds the dated events.
+#
+# Sample of bills. The corpus screens 1973-2002 bills by display title, but
+# from 2003 on also admits bills found only by a climate subject tag (more
+# than half of post-2003 bills, none before), which would put an artificial
+# jump in the series in 2003. The main series therefore keeps bills with a
+# core climate term in any title (climate, global warming, greenhouse,
+# carbon tax / capture / dioxide, ...; README in 03-data), plus the corpus's
+# hand-picked key climate laws whose titles do not name climate (EPAct 2005,
+# ARRA, IIJA, IRA, ...), and drops House rules "providing for consideration".
+# Restricting to the display title only would be closer still to the
+# pre-2003 screen but drops ACES (H.R. 2454, 2009), whose climate term is in
+# its official title only. bill_series_alt below builds both alternatives
+# for robustness.
+#
+# Window: the bill corpus starts with the 93rd Congress (1973) and the IVs
+# end in 2024, so all four models are estimated on the 94th-118th Congresses
+# (n = 25 after the lag), hearings included, so the columns share a sample.
+# The annual hearings model on its full 1970-2024 window is m_liu_congress
+# (Part 4).
+bills     <- read.csv("data/climate-bills/climate_bills.csv")
+bill_flag <- read.csv("data/climate-bills/bill_sample_flags.csv")
+bill_ev   <- read.csv("data/climate-bills/bill_events.csv")
+bills <- merge(bills, bill_flag, by = "id")
+stopifnot(nrow(bills) == nrow(bill_flag), is.logical(bills$display_title_core))
+
+bills <- bills |>
+  mutate(
+    s_main    = (grepl("title_core", rule) | key_climate_law) & !procedural_rule,
+    s_display = (display_title_core | key_climate_law) & !procedural_rule,
+    s_all     = !procedural_rule & (!large_vehicle | key_climate_law)
+  )
+
+# --- 6a: unit of analysis = Congress ---------------------------------------
+# The models are estimated on two-year Congresses, not calendar years. Bill
+# introductions are heavily front-loaded into the first session of each
+# Congress, so an annual series swings every other year (the annual
+# introductions model has an own-lag coefficient of about -0.84); summing to
+# the Congress removes that cycle. Bill events are assigned to a Congress by
+# date (a Congress ends Jan 3 of odd years, so e.g. the Jan 1, 2021 NDAA veto
+# override belongs to the 116th); the annual IVs and hearings by year. REP
+# never changes within a Congress (checked below).
+#
+# Congress-level variables, from the annual series:
+#   hearings, MA     summed (counts); MA then in 1,000s of articles
+#   NKL, NSP         summed (annual net changes -> change over the Congress);
+#                    NSP then in 1,000s of publications
+#   (the rescaling keeps MA and NSP coefficients off 0.000 in the tables)
+#   CEI              averaged (an index level)
+#   IFE              1 if an international focusing event occurred in either
+#                    year of the Congress
+#   REP              constant within each Congress
+# Lags are the previous Congress; IFE enters for the current and previous
+# Congress, as in the annual model. Bill DVs count distinct bills per
+# Congress (a bill reported in both sessions counts once).
+# 93rd-118th Congress (1973-2024); n = 25 after the lag.
+congress_of <- function(year) (year - 1789) %/% 2 + 1
+congress_of_date <- function(date) {
+  y <- as.integer(substr(date, 1, 4))
+  congress_of(y) - (y %% 2 == 1 & substr(date, 6, 10) < "01-03")
+}
+
+# count of distinct bills reaching each stage, by year or by Congress
+bill_series <- function(ids, unit = c("congress", "year")) {
+  unit <- match.arg(unit)
+  ev <- bill_ev[bill_ev$id %in% ids & bill_ev$year <= 2024, ]
+  ev$period <- if (unit == "year") ev$year else congress_of_date(ev$date)
+  ev <- ev |> distinct(id, event, period) |> count(period, event)
+  periods <- if (unit == "year") 1973:2024 else congress_of(1973):congress_of(2024)
+  out <- data.frame(period = periods)
+  for (k in c("introduced", "committee_vote", "floor_vote")) {
+    x <- ev[ev$event == k, ]
+    v <- x$n[match(periods, x$period)]
+    out[[k]] <- ifelse(is.na(v), 0L, v)
+  }
+  names(out) <- c(unit, "introduced", "committee", "floor")
+  out
+}
+
+liu_cong <- liu |>
+  mutate(congress = congress_of(year)) |>
+  group_by(congress) |>
+  summarise(first_year = min(year), n_years = n(),
+            n_rep = n_distinct(REP), REP = first(REP),
+            hearings = sum(CA), MA = sum(MA) / 1000, NKL = sum(NKL),
+            CEI = mean(CEI), IFE = max(IFE), NSP = sum(NSP) / 1000,
+            .groups = "drop") |>
+  arrange(congress)
+stopifnot(all(liu_cong$n_years == 2), all(liu_cong$n_rep == 1))
+liu_cong <- liu_cong |>
+  select(-n_years, -n_rep) |>
+  mutate(MA_lag  = lag1(MA),  NKL_lag = lag1(NKL), CEI_lag = lag1(CEI),
+         NSP_lag = lag1(NSP), IFE_lag = lag1(IFE))
+
+stage_dvs <- c("hearings", "introduced", "committee", "floor")
+add_dv_lags <- function(d) {
+  for (k in intersect(stage_dvs, names(d))) d[[paste0(k, "_lag")]] <- lag1(d[[k]])
+  d
+}
+
+stages <- merge(liu_cong, bill_series(bills$id[bills$s_main], "congress"),
+                by = "congress")
+stages <- add_dv_lags(stages[order(stages$congress), ])
+stopifnot(min(stages$congress) == 93, max(stages$congress) == 118)
+
+# Hearings are not a predictor in the bill models. Tried 2026-12-17: hearings
+# (t-1) entered negative; same-Congress hearings entered strongly positive and
+# absorbed the REP effect on bills, but a bootstrap mediation (REP ->
+# hearings -> bills) was too unstable at n = 25 to support, so every model
+# keeps the same right-hand side.
+stage_rhs <- "MA_lag + REP + NKL_lag + CEI_lag + IFE + IFE_lag + NSP_lag"
+fit_stage <- function(dv, data = stages) {
+  lm(as.formula(paste(dv, "~", paste0(dv, "_lag"), "+", stage_rhs)), data = data)
+}
+
+# Robustness: negative binomial (MASS::glm.nb). All four DVs are
+# overdispersed counts with many zeros at the committee and floor stages.
+# The lagged DV enters as log(y[t-1] + 1), the usual form for a lagged count
+# in a log-link model -- a raw lagged count makes the conditional mean
+# explode in high-count periods.
+fit_stage_nb <- function(dv, data = stages) {
+  f <- as.formula(paste0(dv, " ~ log1p(", dv, "_lag) + ", stage_rhs))
+  w <- character()
+  m <- withCallingHandlers(MASS::glm.nb(f, data = data),
+                           warning = function(cond) {
+                             w <<- c(w, conditionMessage(cond))
+                             invokeRestart("muffleWarning")
+                           })
+  attr(m, "fit_warnings") <- unique(w)
+  m
+}
+
+stage_names <- c(hearings = "Hearings", introduced = "Introduced",
+                 committee = "Committee", floor = "Floor")
+# longer labels for the figure panels
+stage_names_long <- c(hearings = "Hearings", introduced = "Bills introduced",
+                      committee = "Committee votes", floor = "Floor votes")
+stage_models    <- setNames(lapply(stage_dvs, fit_stage), stage_names)
+stage_models_nb <- setNames(lapply(stage_dvs, fit_stage_nb), stage_names)
+
+# Floor votes show almost no overdispersion (NB theta ~ 23, and glm.nb hits
+# its alternation limit), so the NB is close to its Poisson limit: fit the
+# Poisson directly, same specification. Overdispersion check: Pearson chi-square /
+# residual df (~1 = Poisson-consistent).
+m_stage_floor_pois <- glm(
+  as.formula(paste("floor ~ log1p(floor_lag) +", stage_rhs)),
+  family = poisson, data = stages
+)
+floor_pois_dispersion <- sum(residuals(m_stage_floor_pois, type = "pearson")^2) /
+  df.residual(m_stage_floor_pois)
+
+# one row for the own-lag term across the four columns
+coef_map_stage <- c(
+  setNames(rep("Dependent variable (t-1)", 4), paste0(stage_dvs, "_lag")),
+  setNames(rep("log(Dependent variable (t-1) + 1)", 4),
+           paste0("log1p(", stage_dvs, "_lag)")),
+  coef_map_liu[names(coef_map_liu) != "CA_lag"]
+)
+# t indexes Congresses (stated in the table notes); short labels keep the
+# five-column count-model table within the PDF page width
+coef_map_stage["MA_lag"]  <- "Media attention, 1,000s (t-1)"
+coef_map_stage["NSP_lag"] <- "Net sci. publications, 1,000s (t-1)"
+coef_map_stage[grepl("^log1p", names(coef_map_stage))] <- "log(DV (t-1) + 1)"
+coef_map_stage[grepl("_lag$", names(coef_map_stage)) &
+                 coef_map_stage == "Dependent variable (t-1)"] <- "DV (t-1)"
+stage_note <- "t indexes Congresses. DV = dependent variable."
+
+tbl_stages <- modelsummary(
+  stage_models,
+  coef_map = coef_map_stage,
+  gof_map  = c("nobs", "r.squared", "adj.r.squared"),
+  stars    = table_stars,
+  notes    = paste("OLS.", stage_note)
+)
+
+tbl_stages_nb <- modelsummary(
+  c(setNames(stage_models_nb, sub("^Floor$", "Floor (NB)", names(stage_models_nb))),
+    list("Floor (Poisson)" = m_stage_floor_pois)),
+  coef_map = coef_map_stage,
+  gof_map  = c("nobs", "aic", "logLik"),
+  stars    = table_stars,
+  # one note string: in PDF output, tabularray keeps only the last of
+  # several custom notes
+  notes    = "NB = negative binomial; last column Poisson. t indexes Congresses; DV = dependent variable."
+)
+
+# Robustness: the same models on the two alternative bill samples
+bill_series_alt <- list(
+  display = bill_series(bills$id[bills$s_display], "congress"),
+  all     = bill_series(bills$id[bills$s_all], "congress")
+)
+stage_models_alt <- lapply(bill_series_alt, function(bs) {
+  d <- add_dv_lags(merge(liu_cong, bs, by = "congress"))
+  list(ols = lapply(setNames(stage_dvs[-1], stage_dvs[-1]), fit_stage, data = d),
+       nb  = lapply(setNames(stage_dvs[-1], stage_dvs[-1]), fit_stage_nb, data = d))
+})
+
+# For comparison: the same models on the annual series, 1974-2024 (n = 51)
+stages_annual <- merge(liu, bill_series(bills$id[bills$s_main], "year"), by = "year")
+names(stages_annual)[names(stages_annual) == "CA"] <- "hearings"
+stages_annual <- add_dv_lags(stages_annual[order(stages_annual$year), ])
+stopifnot(min(stages_annual$year) == 1973, !anyNA(stages_annual[, stage_dvs]))
+stage_models_annual    <- setNames(lapply(stage_dvs, fit_stage, data = stages_annual),
+                                   stage_names)
+stage_models_annual_nb <- setNames(lapply(stage_dvs, fit_stage_nb, data = stages_annual),
+                                   stage_names)
+
+stages_long <- do.call(rbind, lapply(stage_dvs, function(k)
+  data.frame(congress = stages$congress, stage = stage_names_long[[k]], n = stages[[k]])))
+stages_long$stage <- factor(stages_long$stage, levels = stage_names_long)
+
+fig_stages <- ggplot(stages_long, aes(x = congress, y = n)) +
+  geom_col(fill = "#2C5F7C") +
+  facet_wrap(~ stage, ncol = 2, scales = "free_y") +
+  scale_x_continuous(breaks = seq(95, 115, by = 5)) +
+  labs(x = "Congress", y = NULL) +
+  .indicator_theme +
+  theme(strip.text = element_text(size = 11, face = "bold"))
 
 # --- Standalone check ------------------------------------------------------
 if (sys.nframe() == 0) {
@@ -356,4 +605,40 @@ if (sys.nframe() == 0) {
   cat("\nLiu et al. (2011)-style VAR, 1969-2005 -- congressional attention (CA)\n")
   cat("n =", length(m_liu_congress_2005$fitted.values), "\n\n")
   print(round(summary(m_liu_congress_2005)$coefficients, 3))
+
+  cat("\nAgenda-stage series by Congress, main bill sample (93rd-118th)\n")
+  print(stages[, c("congress", "first_year", stage_dvs)], row.names = FALSE)
+  coef_p <- function(m, term) {
+    ct <- summary(m)$coefficients
+    sprintf("%8.3f (%.3f)", ct[term, 1], ct[term, 4])
+  }
+  for (k in names(stage_models)) {
+    cat("\nAgenda stage, OLS by Congress --", k, " n =", nobs(stage_models[[k]]), "\n")
+    print(round(summary(stage_models[[k]])$coefficients, 3))
+    m <- stage_models_nb[[k]]
+    cat("\nAgenda stage, negative binomial by Congress --", k, " n =", nobs(m),
+        " theta =", round(m$theta, 2), "\n")
+    print(round(summary(m)$coefficients, 3))
+    if (length(attr(m, "fit_warnings")))
+      cat("  fit warnings:", attr(m, "fit_warnings"), sep = "\n    ")
+  }
+  cat("\nFloor votes, Poisson by Congress  n =", nobs(m_stage_floor_pois),
+      " Pearson dispersion =", round(floor_pois_dispersion, 2), "\n")
+  print(round(summary(m_stage_floor_pois)$coefficients, 3))
+
+  cat("\nREP coefficient (p) across specifications\n")
+  print(rbind(
+    "OLS, Congress"              = sapply(stage_models, coef_p, "REP"),
+    "NB, Congress"               = sapply(stage_models_nb, coef_p, "REP"),
+    "OLS, Congress, display"     = c(NA, sapply(stage_models_alt$display$ols, coef_p, "REP")),
+    "NB, Congress, display"      = c(NA, sapply(stage_models_alt$display$nb, coef_p, "REP")),
+    "OLS, Congress, all"         = c(NA, sapply(stage_models_alt$all$ols, coef_p, "REP")),
+    "NB, Congress, all"          = c(NA, sapply(stage_models_alt$all$nb, coef_p, "REP")),
+    "OLS, annual"                = sapply(stage_models_annual, coef_p, "REP"),
+    "NB, annual"                 = sapply(stage_models_annual_nb, coef_p, "REP")
+  ))
+  fw <- c(lapply(stage_models_alt, function(x) lapply(x$nb, attr, "fit_warnings")),
+          annual = list(lapply(stage_models_annual_nb, attr, "fit_warnings")))
+  fw <- unlist(fw)
+  if (length(fw)) { cat("\nNB fit warnings (robustness fits):\n"); print(fw) }
 }

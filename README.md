@@ -15,7 +15,7 @@ _freeze/                             Quarto freeze cache (git-ignored build outp
 custom-reference-doc.docx            Word reference template used for the DOCX output
 LOG.md                               Running session log (newest entry first)
 scripts/
-  analysis.R                         Sourced by the qmd. Five parts: (1) reproduces
+  analysis.R                         Sourced by the qmd. Six parts: (1) reproduces
                                        Nowlin (2019, Table 5.1) on 1980-2016; (2) loads
                                        the extended 1969-2024 DV series; (3) extends all
                                        seven Table 5.1 variables to 1969-2024 and
@@ -23,10 +23,15 @@ scripts/
                                        in the manuscript); (4) replicates Liu et al.
                                        (2011)'s own two-equation VAR (media + congressional
                                        attention) on the full series and on Liu's exact
-                                       1969-2005 window (n = 36, as in their Table 1) --
-                                       this is the model the manuscript's Results section
-                                       displays; (5) figures (hearings per year, the four
-                                       problem indicators).
+                                       1969-2005 window (n = 36, as in their Table 1);
+                                       (5) figures (hearings per year, the four problem
+                                       indicators); (6) agenda stages -- the Part 4
+                                       congressional-attention equation estimated on four
+                                       DVs (hearings, bills introduced, bills with a
+                                       committee vote, bills with a floor vote) by
+                                       Congress, 94th-118th, OLS plus negative binomial /
+                                       Poisson robustness -- the Results section's lead
+                                       tables.
   export-cited-refs.R                Pre-render step: trims the master .bib to cited keys
 data/                                Analysis data (NOT in git -- local only)
   gccData.csv                          Annual series behind Nowlin (2019, Ch. 5), 1980-2016
@@ -53,6 +58,10 @@ data/                                Analysis data (NOT in git -- local only)
   hearings-2017-2022-methodology.md    How the climate-hearing DV was extended (title is
                                          stale -- content covers 1976-2024; 1969-1975
                                          additions are in LOG.md, Session 6)
+  climate-bills/                       Copies of climate_bills.csv, bill_events.csv
+                                         (dated introduction / committee-vote /
+                                         floor-vote events), and bill_sample_flags.csv
+                                         from 03-data/climate-bills/
   transcripts_not_found.csv,
   witnesses_not_located.csv            Residual gaps (should be near-empty -- see LOG.md)
 literature/                          Background literature (NOT in git -- local only)
@@ -67,7 +76,7 @@ run `renv::restore()` to reproduce the recorded library.
 - **Manuscript:** `quarto render` → outputs to `_output/` (HTML, PDF, and
   DOCX; the DOCX uses `custom-reference-doc.docx`)
 - **Analysis only:** `Rscript scripts/analysis.R` builds the analysis
-  objects without rendering the manuscript -- see the five-part breakdown
+  objects without rendering the manuscript -- see the six-part breakdown
   above.
 
 ## Data
@@ -83,6 +92,15 @@ number in isolation). The construction scripts, intermediate files, and full
 hearing-transcript corpus (657 hearings, plain text) live in
 `03-data/climate-change-hearings/` (outside this repo). The 1976-2024 data files
 are kept alongside the 1969 versions but are no longer read by `analysis.R`.
+
+The bill-stage DVs come from the climate-bills corpus in
+`03-data/climate-bills/` (outside this repo; 3,065 climate bills and
+resolutions, 93rd-119th Congress, from GovInfo BILLSTATUS, the Congress.gov
+API, and Voteview). `build_bill_events.py` there dates each bill's
+committee votes and floor votes from the cached action histories; its README
+defines both events. The analysis uses bills with a core climate term in any
+title plus the corpus's hand-flagged key climate laws, which keeps the series
+free of the 2003 jump when subject-tag-only bills enter the corpus.
 
 A separate corpus of Congressional Record floor speeches on climate change and
 cap-and-trade, 2000-2012 (2,133 speeches, plain text, with party/state index),

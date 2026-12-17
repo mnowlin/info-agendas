@@ -23,6 +23,58 @@ issue.
 
 ## Session History
 
+### Session 8 — 2026-12-17 (Agenda-stage models: hearings, introduction, committee, floor)
+
+- **New analysis (Part 6 of `scripts/analysis.R`)**: the Part 4
+  congressional-attention equation (own lag, MA t-1, REP, NKL t-1, CEI t-1,
+  IFE t and t-1, NSP t-1) estimated on four DVs -- hearings, climate bills
+  introduced, bills receiving a full-committee vote, and bills receiving a
+  floor vote in either chamber. Now the Results section's lead tables
+  (Table 1 OLS, Table 2 count models) plus a four-panel figure.
+- **Bill data**: `03-data/climate-bills/` corpus (copied to
+  `data/climate-bills/`). New `build_bill_events.py` there dates events from
+  the cached action histories: *committee vote* = "Ordered to be reported",
+  "Reported by...", original measure reported, or a failed motion to report
+  (not discharges, markups without a reporting vote, or subcommittee
+  forwarding); *floor vote* = passage/failure actions (incl. voice votes,
+  suspensions, UC), any recorded floor vote (cloture, recommit), plus every
+  Voteview roll call linked to the bill (adds the 2003 McCain-Lieberman vote
+  on S.139); motions to proceed by UC excluded. Corpus README updated.
+- **Bill sample**: core climate term in *any* title + the corpus's key
+  climate laws (EPAct 2005, ARRA, IIJA, IRA, ...), procedural rules dropped.
+  Subject-tag-only bills (more than half of post-2003 bills, none before)
+  excluded to avoid a 2003 break; display-title-only rejected because it
+  drops ACES (H.R. 2454). Both alternatives kept as robustness samples.
+- **Unit = Congress, not year** (user's call): annual introductions swung
+  with the two-session cycle (own lag -0.84). By Congress, 93rd-118th; n = 25
+  after the lag. Sums for counts and net changes, mean for CEI, IFE = any in
+  the Congress; bill events assigned by date (Jan 1, 2021 NDAA veto override
+  -> 116th). MA and NSP rescaled to 1,000s for readable coefficients.
+- **Robustness**: negative binomial for all four DVs (own lag as
+  log(y+1)); Poisson for floor votes (NB theta ~23, alternation-limit
+  warning; Pearson dispersion of the Poisson = 2.0, so its SEs are likely
+  too small). Annual OLS/NB kept in the script for comparison.
+- **Results** (REP; OLS / NB): hearings -14.6* / -0.40*; introduced
+  -16.8† / -0.30†; committee -2.2† / -0.51†; floor -0.7 (n.s.) / -0.42†
+  (Poisson -0.44*). Negative everywhere; weaker or null in the annual and
+  broad-sample versions.
+- **Tried and dropped**: hearings as an IV in the bill models -- lagged it
+  entered negative; same-Congress it was strongly positive and absorbed the
+  REP effect. A bootstrap mediation (REP -> hearings -> bills) gave indirect
+  effects with p ~ .09-.11, and the count-model bootstrap was unstable
+  (runaway fits at n = 25); user dropped hearings from all models. Noted in
+  a Part 6 comment.
+- **Tables**: dagger for p < .10 on all model tables (shared `table_stars`);
+  removed `modelsummary` titles from displayed tables (each table had been
+  printed with two captions/numbers); shortened labels so the five-column
+  count table fits the PDF page; one note string per table (tabularray kept
+  only the last of several notes).
+- **Rendering**: PDF renders intermittently fail with "Operation timed out"
+  -- OneDrive locking the output file, not LaTeX; re-render succeeds.
+- **Open**: no manuscript prose yet for the new models; Data and Measures
+  still describes only the Liu replication. Decide whether the Liu VAR
+  tables (now Tables 3-4) stay in the paper or move to an appendix.
+
 ### Session 7 — 2026-09-25 (Climate / IRA / OBBB Congressional Record corpus, 2018-2026)
 
 - **New corpus: `03-data/ira-congressional-record/`** (outside the repo) —

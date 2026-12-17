@@ -1,5 +1,5 @@
 ---
-title: "Information, Power, and Agendas: Drivers of (In)Attention to Climate Change"
+title: "Information and Agendas: Drivers of (In)Attention to Climate Change"
 bibliography: references.bib
 csl: american-political-science-association.csl
 fig-cap-location: top
@@ -70,7 +70,25 @@ fig_hearings
 fig_indicators
 ```
 
+```{r}
+#| label: fig-stages
+#| fig-cap: "Climate Change on the Congressional Agenda by Stage, 93rd-118th Congress (1973-2024)"
+fig_stages
+```
+
 # Results
+
+```{r}
+#| label: tbl-stages
+#| tbl-cap: "Climate Change on the Congressional Agenda, 94th-118th Congress (OLS)"
+tbl_stages
+```
+
+```{r}
+#| label: tbl-stages-nb
+#| tbl-cap: "Climate Change on the Congressional Agenda, 94th-118th Congress (Count Models)"
+tbl_stages_nb
+```
 
 ```{r}
 #| label: tbl-liu-var
