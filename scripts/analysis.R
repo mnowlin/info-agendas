@@ -22,6 +22,10 @@
 #   estimated on four DVs -- hearings, bills introduced, bills receiving a
 #   committee vote, bills receiving a floor vote -- by Congress, 93rd-118th
 #   (1973-2024); OLS, with negative binomial as a robustness check.
+# Part 7 -- When party control starts to matter: REP x post-110th Congress
+#   interaction models, recursive REP estimates by end year, and a sup-F
+#   test for a break at an unknown date (bootstrap p-values).
+# Part 8 -- Numbers cited inline in the manuscript text (txt).
 
 library(dplyr)
 library(modelsummary)
@@ -517,7 +521,29 @@ coef_map_stage[grepl("_lag$", names(coef_map_stage)) &
                  coef_map_stage == "Dependent variable (t-1)"] <- "DV (t-1)"
 stage_note <- "t indexes Congresses. DV = dependent variable."
 
+# Main specification (manuscript): count models -- negative binomial for
+# hearings, introductions, and committee votes; Poisson for floor votes,
+# which show no significant overdispersion (LR test of NB vs Poisson,
+# p = .40; NB theta ~23). Chosen over OLS (Session 9): the DVs are counts with
+# variance far above the mean, OLS predicts negative counts for 1-3
+# Congresses per DV and is heteroskedastic for hearings, and the log link
+# gives proportional effects that are comparable across eras of very
+# different activity levels. OLS versions go to the supplement
+# (supplemental-materials.qmd) for comparability with Liu et al. (2011).
+stage_models_count <- c(stage_models_nb[c("Hearings", "Introduced", "Committee")],
+                        list("Floor" = m_stage_floor_pois))
+
 tbl_stages <- modelsummary(
+  stage_models_count,
+  coef_map = coef_map_stage,
+  gof_map  = c("nobs", "aic", "logLik"),
+  stars    = table_stars,
+  notes    = paste("Negative binomial; Floor is Poisson. Log-scale coefficients.",
+                   stage_note)
+)
+
+# Supplement: OLS versions, and the floor-vote NB vs Poisson comparison
+tbl_stages_ols <- modelsummary(
   stage_models,
   coef_map = coef_map_stage,
   gof_map  = c("nobs", "r.squared", "adj.r.squared"),
@@ -525,15 +551,15 @@ tbl_stages <- modelsummary(
   notes    = paste("OLS.", stage_note)
 )
 
-tbl_stages_nb <- modelsummary(
-  c(setNames(stage_models_nb, sub("^Floor$", "Floor (NB)", names(stage_models_nb))),
-    list("Floor (Poisson)" = m_stage_floor_pois)),
+tbl_stages_floor <- modelsummary(
+  list("Negative binomial" = stage_models_nb[["Floor"]],
+       "Poisson" = m_stage_floor_pois),
   coef_map = coef_map_stage,
   gof_map  = c("nobs", "aic", "logLik"),
   stars    = table_stars,
-  # one note string: in PDF output, tabularray keeps only the last of
-  # several custom notes
-  notes    = "NB = negative binomial; last column Poisson. t indexes Congresses; DV = dependent variable."
+  notes    = paste0("Floor votes. NB theta = ", round(stage_models_nb[["Floor"]]$theta, 1),
+                    "; Poisson Pearson dispersion = ", round(floor_pois_dispersion, 2),
+                    ". ", stage_note)
 )
 
 # Robustness: the same models on the two alternative bill samples
@@ -568,6 +594,273 @@ fig_stages <- ggplot(stages_long, aes(x = congress, y = n)) +
   labs(x = "Congress", y = NULL) +
   .indicator_theme +
   theme(strip.text = element_text(size = 11, face = "bold"))
+
+# --- Part 7: When does party control start to matter? ----------------------
+# Exploratory checks (Session 9) found the REP effect is near zero before the
+# 2006 election and strongly negative after it: in the annual Liu et al.
+# congressional equation, REP stays insignificant for every 1969-T window
+# through T = 2006 and turns significant once 2007 enters (the first year of
+# the Democratic 110th Congress, when hearings jumped from 13 to 56).
+#
+# (a) Interaction models (count models in the manuscript, OLS in the
+#     supplement): the Part 6 models by Congress plus post (= 1 from
+#     the 110th Congress, 2007-08, on) and REP x post. REP is then the
+#     effect before the 110th and REP + REP x post the effect after.
+#     Caveats: the split was chosen after looking at the data, so the
+#     interaction p-values are optimistic (a sup-F break test with Andrews
+#     critical values would correct for that -- not done; needs strucchange);
+#     and the post period has only ~4 changes in party control, with the
+#     110th the most influential (dropping it leaves hearings and committee
+#     votes significant, floor votes not).
+# (b) Recursive estimates (OLS; supplement -- the count-model version is
+#     unstable in the short early windows): the annual versions of the Part 6 models
+#     (stages_annual, from 1974) re-estimated on 1974-T for each end year T,
+#     tracking the REP coefficient and its 90% / 95% CIs.
+break_congress <- 110
+
+fit_break <- function(dv, data = stages, count = FALSE) {
+  data$post <- as.integer(data$congress >= break_congress)
+  if (count) {  # NB, except Poisson for floor votes (as in tbl_stages)
+    f <- as.formula(paste0(dv, " ~ log1p(", dv, "_lag) + ", stage_rhs, " + post + REP:post"))
+    if (dv == "floor") glm(f, family = poisson, data = data)
+    else suppressWarnings(MASS::glm.nb(f, data = data))
+  } else {
+    f <- as.formula(paste(dv, "~", paste0(dv, "_lag"), "+", stage_rhs, "+ post + REP:post"))
+    lm(f, data = data)
+  }
+}
+break_models    <- setNames(lapply(stage_dvs, fit_break), stage_names)
+break_models_nb <- setNames(lapply(stage_dvs, fit_break, count = TRUE), stage_names)
+
+break_coef_map <- c("REP"      = "Republican control",
+                    "post"     = "110th Congress on",
+                    "REP:post" = "Republican control \u00d7 110th on")
+break_note <- paste("All Table 1 controls included, not shown. Republican control =",
+                    "effect before the 110th Congress (2007-08).")
+
+tbl_break <- modelsummary(
+  break_models_nb,
+  coef_map = break_coef_map,
+  gof_map  = c("nobs", "aic"),
+  stars    = table_stars,
+  notes    = paste("Negative binomial; Floor is Poisson.", break_note)
+)
+
+tbl_break_ols <- modelsummary(
+  break_models,
+  coef_map = break_coef_map,
+  gof_map  = c("nobs", "r.squared"),
+  stars    = table_stars,
+  notes    = paste("OLS.", break_note)
+)
+
+# implied REP effect from the 110th Congress on (REP + REP x post), with SE
+break_post_effect <- function(m) {
+  b <- coef(m); V <- vcov(m)
+  est <- b[["REP"]] + b[["REP:post"]]
+  se  <- sqrt(V["REP", "REP"] + V["REP:post", "REP:post"] + 2 * V["REP", "REP:post"])
+  c(est = est, se = se, p = 2 * pnorm(-abs(est / se)))
+}
+
+rep_recursive <- do.call(rbind, lapply(stage_dvs, function(dv) {
+  do.call(rbind, lapply(1995:2024, function(T) {
+    m  <- fit_stage(dv, stages_annual[stages_annual$year <= T, ])
+    ct <- summary(m)$coefficients
+    data.frame(stage = stage_names_long[[dv]], end_year = T, n = nobs(m),
+               b = ct["REP", 1], se = ct["REP", 2], p = ct["REP", 4],
+               df = df.residual(m))
+  }))
+}))
+rep_recursive <- rep_recursive |>
+  mutate(lo95 = b - qt(.975, df) * se, hi95 = b + qt(.975, df) * se,
+         lo90 = b - qt(.95, df) * se,  hi90 = b + qt(.95, df) * se,
+         stage = factor(stage, levels = stage_names_long))
+
+fig_rep_recursive <- ggplot(rep_recursive, aes(x = end_year, y = b)) +
+  geom_ribbon(aes(ymin = lo95, ymax = hi95), fill = "#2C5F7C", alpha = 0.12) +
+  geom_ribbon(aes(ymin = lo90, ymax = hi90), fill = "#2C5F7C", alpha = 0.35) +
+  geom_hline(yintercept = 0, linewidth = 0.4) +
+  geom_vline(xintercept = 2007, linetype = "dashed", linewidth = 0.4) +
+  geom_line(linewidth = 0.8, color = "#2C5F7C") +
+  facet_wrap(~ stage, ncol = 2, scales = "free_y") +
+  # darker band = 90% CI, lighter = 95% CI
+  labs(x = "Last year in the estimation sample (sample starts 1974)",
+       y = "Republican control coefficient") +
+  .indicator_theme +
+  theme(strip.text = element_text(size = 11, face = "bold"))
+
+
+# (c) Formal break test: Andrews (1993) sup-F for a break at an unknown date
+#     in the intercept and the REP coefficient (partial structural change,
+#     q = 2; all other coefficients held constant). For each candidate break
+#     (15% trimming at each end), F compares the Part 6 model with and
+#     without post + REP x post; sup-F is the largest. The break date is the
+#     argmax.
+#     p-values: Hansen's (2000) fixed-regressor bootstrap (heteroskedastic
+#     version: y* = null-model residuals x N(0,1), regressors -- including the
+#     lagged DV -- held fixed), not Andrews' asymptotic critical values, which
+#     are unreliable at n = 25. OLS only: the NB bootstrap was unstable at this
+#     n (see Session 8 in LOG.md). Reported in the manuscript alongside the
+#     count models, as the formal test of the break.
+#     Estimated by Congress (main) and by year (stages_annual, n = 51, finer
+#     break dates), each as a joint test and a slope-only test (below).
+break_boot_reps <- 1999
+
+# test = "joint": H0 no break; H1 break in intercept and REP (q = 2).
+# test = "slope": a level shift at the candidate date is in both models; only
+#   the change in the REP coefficient is tested (q = 1). This separates a
+#   change in the party effect from a general rise in climate activity, which
+#   alone can drive the joint test (e.g. the surge in bill introductions after
+#   2018).
+sup_f_test <- function(dv, data, time_var, test = c("joint", "slope"),
+                       trim = 0.15, reps = break_boot_reps, seed = 20261217) {
+  test <- match.arg(test)
+  f0 <- as.formula(paste(dv, "~", paste0(dv, "_lag"), "+", stage_rhs))
+  d  <- data[complete.cases(model.frame(f0, data, na.action = na.pass)), ]
+  d  <- d[order(d[[time_var]]), ]
+  X0 <- model.matrix(f0, d)
+  y  <- d[[dv]]
+  n  <- nrow(d); q <- if (test == "joint") 2 else 1
+  times <- d[[time_var]]
+  cand  <- times[seq(ceiling(trim * n) + 1, floor((1 - trim) * n))]
+
+  qr0 <- qr(X0)
+  e0  <- qr.resid(qr0, y)
+  set.seed(seed)
+  # bootstrap draws as columns; with fixed regressors only the errors matter
+  Ystar <- e0 * matrix(rnorm(n * reps), n, reps)
+  ssr0_obs  <- sum(e0^2)
+  ssr0_boot <- colSums(qr.resid(qr0, Ystar)^2)
+
+  fstats <- sapply(cand, function(tau) {
+    post <- as.integer(times >= tau)
+    X1   <- cbind(X0, post = post, rep_post = d$REP * post)
+    qr1  <- qr(X1)
+    if (qr1$rank < ncol(X1)) return(rep(NA_real_, reps + 1))
+    if (test == "slope") {  # restricted model keeps the level shift
+      qrr  <- qr(cbind(X0, post = post))
+      ssr0_obs  <- sum(qr.resid(qrr, y)^2)
+      ssr0_boot <- colSums(qr.resid(qrr, Ystar)^2)
+    }
+    ssr1  <- sum(qr.resid(qr1, y)^2)
+    ssr1b <- colSums(qr.resid(qr1, Ystar)^2)
+    df1 <- n - ncol(X1)
+    c(((ssr0_obs - ssr1) / q) / (ssr1 / df1),
+      ((ssr0_boot - ssr1b) / q) / (ssr1b / df1))
+  })
+  sup_obs  <- max(fstats[1, ], na.rm = TRUE)
+  sup_boot <- apply(fstats[-1, , drop = FALSE], 1, max, na.rm = TRUE)
+  list(dv = dv, sup_f = sup_obs, p = mean(sup_boot >= sup_obs),
+       break_at = cand[which.max(fstats[1, ])],
+       f_path = data.frame(time = cand, f = fstats[1, ]),
+       n = n, candidates = range(cand))
+}
+
+break_tests <- list(
+  congress_joint = setNames(lapply(stage_dvs, sup_f_test, data = stages,
+                                   time_var = "congress", test = "joint"), stage_dvs),
+  congress_slope = setNames(lapply(stage_dvs, sup_f_test, data = stages,
+                                   time_var = "congress", test = "slope"), stage_dvs),
+  annual_joint   = setNames(lapply(stage_dvs, sup_f_test, data = stages_annual,
+                                   time_var = "year", test = "joint"), stage_dvs),
+  annual_slope   = setNames(lapply(stage_dvs, sup_f_test, data = stages_annual,
+                                   time_var = "year", test = "slope"), stage_dvs)
+)
+
+fmt_p <- function(p) if (p < .001) "<.001" else sub("^0", "", sprintf("%.3f", p))
+fmt_break <- function(x, unit) {
+  if (unit == "congress") paste0(x, "th (", 1789 + 2 * (x - 1), ")") else as.character(x)
+}
+break_test_results <- do.call(rbind, lapply(names(break_tests), function(k) {
+  unit <- sub("_.*", "", k); test <- sub(".*_", "", k)
+  do.call(rbind, lapply(stage_dvs, function(dv) {
+    b <- break_tests[[k]][[dv]]
+    data.frame(unit = unit, test = test, Outcome = unname(stage_names_long[dv]),
+               Break = fmt_break(b$break_at, unit),
+               `Sup-F` = sprintf("%.2f", b$sup_f), p = fmt_p(b$p),
+               check.names = FALSE)
+  }))
+}))
+
+# manuscript table: by Congress, joint and slope-only tests side by side
+bt_j <- break_test_results[break_test_results$unit == "congress" & break_test_results$test == "joint", ]
+bt_s <- break_test_results[break_test_results$unit == "congress" & break_test_results$test == "slope", ]
+break_test_table <- data.frame(
+  Outcome = bt_j$Outcome,
+  `Break` = bt_j$Break, `Sup-F` = bt_j$`Sup-F`, p = bt_j$p,
+  `Break ` = bt_s$Break, `Sup-F ` = bt_s$`Sup-F`, `p ` = bt_s$p,  # trailing spaces keep names unique
+  check.names = FALSE)
+
+tbl_break_test <- datasummary_df(
+  break_test_table,
+  notes = paste0("Andrews (1993) sup-F tests for a break at an unknown Congress, ",
+                 "OLS, 15% trimming (candidates ",
+                 break_tests$congress_joint[[1]]$candidates[1], "th-",
+                 break_tests$congress_joint[[1]]$candidates[2],
+                 "th). Right panel allows a level shift at the break date and ",
+                 "tests Republican control only. p-values from Hansen's ",
+                 "(2000) fixed-regressor bootstrap (", break_boot_reps, " draws).")
+) |>
+  tinytable::group_tt(j = list("Intercept and Republican control" = 2:4,
+                               "Republican control only" = 5:7))
+
+# --- Part 8: Numbers cited inline in the manuscript text -------------------
+# Everything the text reports is computed here, so the prose updates when the
+# data or models change. Effects of party control are reported for a move
+# from unified Democratic (REP = -1) to unified Republican control (REP = 1),
+# i.e. exp(2b) for the count models, as a percentage decrease.
+fmt_p_txt <- function(p) {
+  if (p < .001) "*p* < .001" else paste0("*p* = ", sub("^0", "", sprintf("%.3f", p)))
+}
+pct_drop <- function(b) round(100 * (1 - exp(2 * b)))
+coef_txt <- function(m, term) {
+  ct <- summary(m)$coefficients
+  list(b = ct[term, 1], p = fmt_p_txt(ct[term, 4]), drop = pct_drop(ct[term, 1]),
+       ratio = sprintf("%.2f", exp(ct[term, 1])))
+}
+
+main_bill_ids <- bills$id[bills$s_main & bills$year <= 2024]
+main_ev <- bill_ev[bill_ev$id %in% main_bill_ids & bill_ev$year <= 2024, ]
+est_rows <- stages[!is.na(stages$hearings_lag), ]  # the 25 Congresses estimated
+
+overdispersion <- lapply(setNames(stage_dvs, stage_dvs), function(dv) {
+  nb <- stage_models_nb[[stage_names[[dv]]]]
+  po <- glm(formula(nb), family = poisson, data = stages)
+  lr <- 2 * (as.numeric(logLik(nb)) - as.numeric(logLik(po)))
+  list(mean = sprintf("%.1f", mean(est_rows[[dv]])),
+       var  = format(round(var(est_rows[[dv]]), 1), big.mark = ","),
+       theta = sprintf("%.1f", nb$theta),
+       # LR test on the boundary of the parameter space: halve the chi2(1) p
+       p = fmt_p_txt(0.5 * pchisq(lr, 1, lower.tail = FALSE)))
+})
+
+ols_neg <- sapply(stage_models, function(m) sum(fitted(m) < 0))
+
+txt <- list(
+  n_bills       = format(length(main_bill_ids), big.mark = ","),
+  n_bills_all   = format(nrow(bills), big.mark = ","),
+  n_committee   = length(unique(main_ev$id[main_ev$event == "committee_vote"])),
+  n_floor       = length(unique(main_ev$id[main_ev$event == "floor_vote"])),
+  n_congress    = nrow(est_rows),
+  od            = overdispersion,
+  ols_neg_min   = min(ols_neg), ols_neg_max = max(ols_neg),
+  rep           = lapply(stage_models_count, coef_txt, term = "REP"),
+  nkl_hear      = coef_txt(stage_models_count$Hearings, "NKL_lag"),
+  nkl_comm      = coef_txt(stage_models_count$Committee, "NKL_lag"),
+  ife_hear      = coef_txt(stage_models_count$Hearings, "IFE"),
+  ife_lag_hear  = coef_txt(stage_models_count$Hearings, "IFE_lag"),
+  brk_pre       = lapply(break_models_nb, coef_txt, term = "REP"),
+  brk_post      = lapply(break_models_nb, function(m) {
+    po <- break_post_effect(m)
+    list(drop = pct_drop(po[["est"]]), p = fmt_p_txt(po[["p"]]))
+  }),
+  supf          = lapply(setNames(stage_dvs, stage_dvs), function(dv) {
+    j <- break_tests$congress_joint[[dv]]; sl <- break_tests$congress_slope[[dv]]
+    y <- 1789 + 2 * (sl$break_at - 1)
+    list(break_at = paste0(sl$break_at, "th Congress (", y, "-", y + 1, ")"),
+         p_joint = fmt_p_txt(j$p), p_slope = fmt_p_txt(sl$p))
+  })
+)
 
 # --- Standalone check ------------------------------------------------------
 if (sys.nframe() == 0) {
@@ -641,4 +934,23 @@ if (sys.nframe() == 0) {
           annual = list(lapply(stage_models_annual_nb, attr, "fit_warnings")))
   fw <- unlist(fw)
   if (length(fw)) { cat("\nNB fit warnings (robustness fits):\n"); print(fw) }
+
+  cat("\nREP x post (from the", break_congress, "th Congress) interaction models\n")
+  for (k in names(break_models)) {
+    po  <- break_post_effect(break_models[[k]])
+    pon <- break_post_effect(break_models_nb[[k]])
+    cat(sprintf("%-10s OLS: pre %s  x post %s  post effect %7.2f (p %.3f) | count: pre %s  x post %s  post effect %6.2f (p %.3f)\n",
+                k, coef_p(break_models[[k]], "REP"), coef_p(break_models[[k]], "REP:post"),
+                po["est"], po["p"],
+                coef_p(break_models_nb[[k]], "REP"), coef_p(break_models_nb[[k]], "REP:post"),
+                pon["est"], pon["p"]))
+  }
+  cat("\nRecursive REP estimates (annual, 1974-T), selected end years\n")
+  print(rep_recursive |> filter(end_year %in% c(2000, 2004, 2005, 2006, 2007, 2008, 2012, 2016, 2020, 2024)) |>
+          mutate(across(c(b, se, p), \(x) round(x, 3))) |>
+          select(stage, end_year, n, b, se, p), row.names = FALSE)
+
+  cat("\nSup-F break tests, OLS, fixed-regressor bootstrap",
+      "(joint = intercept + REP; slope = REP only, level shift allowed)\n")
+  print(break_test_results, row.names = FALSE)
 }

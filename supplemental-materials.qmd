@@ -1,0 +1,123 @@
+---
+title: "Supplemental Materials"
+subtitle: "Information and Agendas: Drivers of (In)Attention to Climate Change"
+bibliography: references.bib
+csl: american-political-science-association.csl
+fig-cap-location: top
+cap-location: top
+# Supplement tables and figures are numbered S1, S2, ... via custom
+# crossref types (Quarto's built-in tbl/fig types always put a space
+# before the number).
+crossref:
+  custom:
+    - kind: float
+      key: suptbl
+      reference-prefix: "Table S"
+      space-before-numbering: false
+      latex-env: suptbl
+    - kind: float
+      key: supfig
+      reference-prefix: "Figure S"
+      space-before-numbering: false
+      latex-env: supfig
+fontfamily: ebgaramond
+link-bibliography: false
+format:
+  html:
+    author:
+      - name: Matthew C. Nowlin
+        email: matthew.nowlin@uta.edu
+        corresponding: true
+        affiliations:
+          - name: University of Texas at Arlington
+            department: Department of Political Science
+      - name: Jonathan Lewallen
+        email: jlewallen@ut.edu
+        affiliations:
+          - name: University of Tampa
+            department: Political Science and International Studies
+  pdf:
+    author:
+      - name: "Matthew C. Nowlin^[Associate Professor, Department of Political Science, University of Texas at Arlington. Email: matthew.nowlin@uta.edu]"
+      - name: "Jonathan Lewallen^[Associate Professor, Department of Political Science and Internaitonal Relations, University of Tampa. Email: jlewallen@ut.edu]"
+    include-in-header:
+      text: |
+        \usepackage{setspace}
+        \usepackage{dcolumn}
+        \usepackage{float}
+        \usepackage{amsmath}
+        \addtokomafont{disposition}{\rmfamily}
+        \normalem
+        % captions above supplement tables/figures (Quarto's custom floats
+        % use floatstyle plain, which puts captions below)
+        \AtBeginDocument{\floatstyle{plaintop}\restylefloat{suptbl}\restylefloat{supfig}}
+  docx:
+    author:
+      - name: "Matthew C. Nowlin^[Associate Professor, Department of Political Science, University of Texas at Arlington. Email: matthew.nowlin@uta.edu]"
+      - name: "Jonathan Lewallen^[University of Tampa. Email: jlewallen@ut.edu]"
+    reference-doc: custom-reference-doc.docx
+---
+
+```{r}
+#| include: false
+# Supplement tables sit inside Quarto's custom crossref floats; in PDF
+# output the tables must not open their own table float as well. Set before
+# analysis.R builds the tables -- tinytable reads it at build time.
+options(tinytable_latex_environment_table = FALSE)
+source("scripts/analysis.R")
+```
+
+# Replication of Liu, Lindquist, and Vedlitz (2011)
+
+::: {#suptbl-liu-var}
+
+```{r}
+tbl_liu_var
+```
+
+Media and Congressional Attention to Climate Change, 1969-2024
+:::
+
+::: {#suptbl-liu-var-2005}
+
+```{r}
+tbl_liu_var_2005
+```
+
+Media and Congressional Attention to Climate Change, 1969-2005 [cf. @liuExplainingMediaCongressional2011]
+:::
+
+# OLS Models of the Congressional Agenda
+
+::: {#suptbl-stages-ols}
+
+```{r}
+tbl_stages_ols
+```
+
+Climate Change on the Congressional Agenda, 94th-118th Congress (OLS)
+:::
+
+# Floor Votes: Negative Binomial and Poisson
+
+::: {#suptbl-floor}
+
+```{r}
+tbl_stages_floor
+```
+
+Floor Votes on Climate Bills, 94th-118th Congress: Negative Binomial and Poisson
+:::
+
+# Republican Control Before and After the 110th Congress (OLS)
+
+::: {#suptbl-break-ols}
+
+```{r}
+tbl_break_ols
+```
+
+Republican Control Before and After the 110th Congress, 94th-118th Congress (OLS)
+:::
+
+# References

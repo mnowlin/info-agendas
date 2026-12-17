@@ -23,6 +23,67 @@ issue.
 
 ## Session History
 
+### Session 9 — 2026-12-17 (Count models as main spec; timing of the party effect; supplement; draft text)
+
+- **When does Republican control matter?** (user asked; Liu replication hinted
+  after 2005). Exploratory checks, then Part 7 of `analysis.R`:
+  - Recursive (1974-T) annual estimates: REP near zero through T = 2006,
+    drops once 2007 (110th Congress) enters -- hearings and introductions
+    clearly, committee/floor gradually. `fig_rep_recursive` (OLS, annual).
+  - REP x post-110th interactions by Congress: before the 110th REP ~0 at
+    every stage; after it, unified D -> unified R = 88% fewer hearings, 94%
+    fewer committee votes, 82% fewer floor votes (all p <= .005); bill
+    introductions n.s. The break also holds in the count models, so it is not
+    just activity growing in scale. Sensitive to the 110th (dropping it takes
+    floor votes to n.s.).
+  - Formal test: Andrews (1993) sup-F with Hansen (2000) fixed-regressor
+    bootstrap p-values (no strucchange dependency; asymptotic CVs unreliable
+    at n = 25), OLS only. Two versions -- joint (intercept + REP) and
+    slope-only (level shift allowed, tests REP change), added because the
+    joint test reacted to the post-2018 surge in introductions. By Congress,
+    slope-only: hearings break 109th p = .049, committee 109th p = .003,
+    floor p = .211, introductions 114th p = .094. Annual version picks
+    2015-16 (second peak at the trimming edge; F path also peaks 2003-07) --
+    reported in the standalone output only, worth a footnote.
+- **Model choice: count models are now the main specification** (user
+  agreed after diagnostics): overdispersion LR tests reject Poisson for
+  hearings, introductions (p < .001), committee (p = .002), not floor
+  (p = .40) -> NB for the first three, Poisson for floor votes; OLS gives
+  1-3 negative predicted counts per DV and is heteroskedastic for hearings;
+  log link gives proportional effects across eras. Caveat logged: NB has
+  occasional runaway LOO predictions at n = 25; Poisson floor model's
+  Pearson dispersion = 2.0 (robust SEs would need `sandwich`, not added).
+  Count-model recursive figure was unstable, so the figure stays OLS.
+- **New `supplemental-materials.qmd`** (added to `_quarto.yaml` render list
+  and to `export-cited-refs.R`): Tables S1-S2 Liu et al. replications, S3
+  OLS agenda-stage models, S4 floor votes NB vs Poisson, S5 OLS break
+  interactions. "Table S1" numbering via Quarto custom crossref floats
+  (built-in types always insert a space); needs
+  `tinytable_latex_environment_table = FALSE` set before sourcing
+  `analysis.R` (else "Not in outer par mode") and `\floatstyle{plaintop}`
+  to put PDF captions on top.
+- **Manuscript restructured**: dropped the hearings-only figure; Figure 1 =
+  agenda stages, 2 = problem indicators, 3 = recursive REP; Table 1 count
+  models, 2 break interactions (count), 3 sup-F tests.
+- **Drafted text** (per nowlin-style-profile; for the user to revise):
+  Data and Measures rewritten with subsections Agenda Stages (hearings
+  paragraph kept; new bill-corpus and stage-definition paragraphs),
+  Independent Variables (REP coding added), and Estimation (Congress as unit;
+  NB/Poisson justification; break analysis); Results drafted. Liu
+  replication de-emphasized to a pointer to the supplement. Switched the
+  user's "I" to "we" (two authors). All numbers come from inline R via new
+  Part 8 (`txt`) of `analysis.R`.
+- **Zotero**: added Andrews (1993), Hansen (2000), Cameron & Trivedi (2013,
+  2nd ed.) to 0-Projects/info-agendas (fixed Andrews pages to 821-856);
+  auto-export put them in the master bib and the manuscript now cites them by
+  key.
+- **Open**: manuscript title in `info-agendas.qmd` was changed to
+  "Information and Agendas: Drivers of (In)Attention to Climate Change";
+  CLAUDE.md, README, and this log still use the old title -- confirm and
+  update. Review the drafted interpretation sentence closing Results. Intro,
+  theory, and Discussion still empty. Consider a footnote on the annual
+  break-test result.
+
 ### Session 8 — 2026-12-17 (Agenda-stage models: hearings, introduction, committee, floor)
 
 - **New analysis (Part 6 of `scripts/analysis.R`)**: the Part 4

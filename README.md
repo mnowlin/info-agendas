@@ -9,13 +9,16 @@ inattention to — the issue.
 
 ```
 info-agendas.qmd                     Manuscript source (renders to HTML, PDF, DOCX)
+supplemental-materials.qmd           Supplement (Tables S1-S5: Liu et al. replication,
+                                       OLS versions of the agenda-stage models, floor
+                                       votes NB vs Poisson); same three formats
 _quarto.yaml                         Quarto project config
 _output/                             Rendered manuscript (git-ignored build output)
 _freeze/                             Quarto freeze cache (git-ignored build output)
 custom-reference-doc.docx            Word reference template used for the DOCX output
 LOG.md                               Running session log (newest entry first)
 scripts/
-  analysis.R                         Sourced by the qmd. Six parts: (1) reproduces
+  analysis.R                         Sourced by both qmds. Eight parts: (1) reproduces
                                        Nowlin (2019, Table 5.1) on 1980-2016; (2) loads
                                        the extended 1969-2024 DV series; (3) extends all
                                        seven Table 5.1 variables to 1969-2024 and
@@ -29,9 +32,14 @@ scripts/
                                        congressional-attention equation estimated on four
                                        DVs (hearings, bills introduced, bills with a
                                        committee vote, bills with a floor vote) by
-                                       Congress, 94th-118th, OLS plus negative binomial /
-                                       Poisson robustness -- the Results section's lead
-                                       tables.
+                                       Congress, 94th-118th -- negative binomial (Poisson
+                                       for floor votes) in the manuscript, OLS in the
+                                       supplement; (7) when party control starts to
+                                       matter -- REP x 110th-Congress interactions,
+                                       recursive REP estimates, and sup-F break tests
+                                       with fixed-regressor bootstrap p-values; (8) the
+                                       numbers cited inline in the manuscript text
+                                       (`txt`).
   export-cited-refs.R                Pre-render step: trims the master .bib to cited keys
 data/                                Analysis data (NOT in git -- local only)
   gccData.csv                          Annual series behind Nowlin (2019, Ch. 5), 1980-2016
@@ -73,10 +81,12 @@ renv.lock, renv/, .Rprofile          renv project library (tracked)
 Requires R and Quarto. Package versions are managed with `renv` (initialized);
 run `renv::restore()` to reproduce the recorded library.
 
-- **Manuscript:** `quarto render` → outputs to `_output/` (HTML, PDF, and
-  DOCX; the DOCX uses `custom-reference-doc.docx`)
+- **Manuscript and supplement:** `quarto render` → outputs both documents to
+  `_output/` (HTML, PDF, and DOCX; the DOCX uses `custom-reference-doc.docx`).
+  On OneDrive, a PDF render can fail with "Operation timed out" when the
+  output file is locked by sync; re-running the render succeeds.
 - **Analysis only:** `Rscript scripts/analysis.R` builds the analysis
-  objects without rendering the manuscript -- see the six-part breakdown
+  objects without rendering the manuscript -- see the eight-part breakdown
   above.
 
 ## Data

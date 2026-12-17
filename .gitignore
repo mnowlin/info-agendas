@@ -20,3 +20,12 @@ american-political-science-association.csl
 # Idea-development workspace: raw copyrighted PDFs, an Obsidian vault, and
 # pre-publication correspondence/drafts with a co-author. Local only.
 00-info-agendas/
+
+# Quarto/LaTeX intermediates left in the project root when a render is
+# interrupted (e.g., OneDrive locking the output PDF)
+/*.tex
+/*.log
+/*.rmarkdown
+/*.pdf
+/*_files/
+tmp-pdfcrop-*.tex

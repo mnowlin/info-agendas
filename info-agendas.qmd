@@ -52,23 +52,15 @@ source("scripts/analysis.R")
 
 # Data and Measures
 
-We first replicate and extend the analysis of @liuExplainingMediaCongressional2011
+We examine congressional attention to climate change at four stages of the legislative agenda, hearings, bill introduction, committee votes, and floor votes. Hearings are the measure of congressional attention used by @liuExplainingMediaCongressional2011 and @nowlinEnvironmentalPolicymakingEra2019, and the three legislative stages extend that measure to the points in the process where bills are proposed, advanced, and decided. The analysis covers the 94th through the 118th Congresses (1975 to 2024).
 
-The dependent variable is the annual count of congressional hearings addressing climate change, first assembled by @liuExplainingMediaCongressional2011 from LexisNexis Congressional Publications for 1969 to 2005, and extended by @nowlinEnvironmentalPolicymakingEra2019 through 2016 using ProQuest Congressional. Institutional access to ProQuest was no longer available for this extension, so I identified hearings from 2017 through 2022 through a committee-scoped enumeration of the GovInfo Congressional Hearings collection, screened by hearing title and then by the opening statement of the hearing transcript, and calibrated the resulting counts against the known 2013 to 2016 totals. I cross-checked the resulting annual pattern against a second, independent instrument built from congress.gov's committee-meeting records. Trial ProQuest access obtained later in the project allowed me to add 2023 and 2024 using a title-based screen and to extend the series back to 1969, the first year of the original series. The earliest hearing in ProQuest matching the same search terms used throughout occurs in 1976, and a hand search of ProQuest Congressional returned no climate change hearings between 1969 and 1975, so I coded those years as zero. The final series spans 1969 to 2024.
+## Agenda Stages
 
-The independent variables replicate the problem indicators, focusing events, scientific feedback, and partisan control measures used by @liuExplainingMediaCongressional2011, extended through 2024 and back to 1969. I pulled the net Keeling level and the Climate Extremes Index directly from NOAA's public data services, and both matched closely to the original 1980 to 2016 values, so I spliced these two series onto the original data rather than replacing them. Media attention, measured as the annual count of *New York Times* articles matching the same search terms as the hearings measure, could not be spliced in the same way. Searching today's version of the *New York Times* Article Search API returned counts several times larger than the original totals for the overlapping years, with a gap that grew over time, likely reflecting how much broader the index has become since the original data were collected, so I refreshed this series entirely on current data rather than mix two incompatible scales. Scientific feedback is measured as the net annual change in climate-related publications indexed in Web of Science. Searching today's Web of Science returned about 60 percent of the original annual counts, a ratio that held steady from the mid-1990s through 2016, so I kept the original values for 1980 to 2016 and added the annual changes from the current search for later years, rescaled by that ratio. For 1969 to 1979, when Web of Science indexes few abstracts and the counts are near zero, I used the current changes without rescaling. I identified international focusing events by applying @liuExplainingMediaCongressional2011's own four-part definition, an unprecedented international agreement, a new international institution, a high-profile international convention, or a landmark scientific assessment, to candidate events from 2006 through 2024, and coded them as a single dummy variable following the original study. I coded Republican control of Congress from the historical party composition of the House and Senate in each year.
+The hearings series is the count of congressional hearings addressing climate change, first assembled by @liuExplainingMediaCongressional2011 from LexisNexis Congressional Publications for 1969 to 2005, and extended by @nowlinEnvironmentalPolicymakingEra2019 through 2016 using ProQuest Congressional. Institutional access to ProQuest was no longer available for this extension, so we identified hearings from 2017 through 2022 through a committee-scoped enumeration of the GovInfo Congressional Hearings collection, screened by hearing title and then by the opening statement of the hearing transcript, and calibrated the resulting counts against the known 2013 to 2016 totals. We cross-checked the resulting pattern against a second, independent instrument built from congress.gov's committee-meeting records. Trial ProQuest access obtained later in the project allowed us to add 2023 and 2024 using a title-based screen and to extend the series back to 1969. A hand search of ProQuest Congressional returned no climate change hearings between 1969 and 1975, so we coded those years as zero.
 
-```{r}
-#| label: fig-hearings
-#| fig-cap: "Congressional Climate-Change Hearings, 1969-2024"
-fig_hearings
-```
+The three legislative measures come from a corpus of climate change bills and resolutions that we assembled for this study. We screened every bill and resolution introduced from the 93rd Congress forward, using the Congress.gov API for the 93rd through 107th Congresses and the GovInfo bill status files for the 108th Congress forward, for climate-specific terms in the bill's titles, such as climate, global warming, greenhouse gas, cap and trade, and carbon tax. We also include major laws with substantial climate and clean energy provisions whose titles do not name climate change, such as the American Recovery and Reinvestment Act and the Inflation Reduction Act. From the 108th Congress forward, bills can also be identified by a climate subject term assigned by the Congressional Research Service, but these terms are not available for earlier bills. Including bills identified only by a subject term would more than double the number of bills from 2003 forward and produce an artificial break in the series, so we limit the sample to bills with a climate term in a title. We also exclude House resolutions that set the terms of floor debate for another bill. The final sample includes `r txt$n_bills` bills and resolutions introduced from 1973 through 2024.
 
-```{r}
-#| label: fig-indicators
-#| fig-cap: "Problem Indicators, 1969-2024"
-fig_indicators
-```
+Bill introduction is the number of climate bills introduced in each Congress. Committee votes is the number of climate bills that received a full committee vote on reporting the bill, including votes to order a bill reported and failed motions to report. Floor votes is the number of climate bills that received a floor decision in either chamber, including passage or defeat by recorded vote, voice vote, or unanimous consent, as well as recorded votes on cloture and motions to recommit. We dated each committee and floor action from the bill's action history and counted each bill once per stage in each Congress. Over the period, `r txt$n_committee` bills received a committee vote and `r txt$n_floor` received a floor vote. @fig-stages shows each measure by Congress.
 
 ```{r}
 #| label: fig-stages
@@ -76,31 +68,63 @@ fig_indicators
 fig_stages
 ```
 
+## Independent Variables
+
+The independent variables are the problem indicators, focusing events, scientific feedback, and partisan control measures used by @liuExplainingMediaCongressional2011, extended through 2024 and back to 1969. We pulled the net Keeling level and the Climate Extremes Index directly from NOAA's public data services, and both matched closely to the original 1980 to 2016 values, so we spliced these two series onto the original data rather than replacing them. Media attention, measured as the count of *New York Times* articles matching the same search terms as the hearings measure, could not be spliced in the same way. Searching today's version of the *New York Times* Article Search API returned counts several times larger than the original totals for the overlapping years, with a gap that grew over time, likely reflecting how much broader the index has become since the original data were collected, so we refreshed this series entirely on current data rather than mix two incompatible scales. Scientific feedback is measured as the net change in climate-related publications indexed in Web of Science. Searching today's Web of Science returned about 60 percent of the original annual counts, a ratio that held steady from the mid-1990s through 2016, so we kept the original values for 1980 to 2016 and added the annual changes from the current search for later years, rescaled by that ratio. For 1969 to 1979, when Web of Science indexes few abstracts and the counts are near zero, we used the current changes without rescaling. We identified international focusing events by applying the four-part definition used by @liuExplainingMediaCongressional2011, an unprecedented international agreement, a new international institution, a high-profile international convention, or a landmark scientific assessment, to candidate events from 2006 through 2024. Republican control is coded 1 when Republicans control both chambers, −1 when Democrats control both chambers, and 0 when control is divided. @fig-indicators shows the four problem and feedback indicators.
+
+```{r}
+#| label: fig-indicators
+#| fig-cap: "Problem Indicators, 1969-2024"
+fig_indicators
+```
+
+## Estimation
+
+We analyze each stage by Congress rather than by year. Members introduce most bills in the first session of a Congress, and bills that are not enacted expire when the Congress ends, so annual counts of legislative activity follow a two-year cycle that reflects the legislative calendar rather than attention to climate change. Party control of each chamber is also fixed within a Congress. We sum the counts of hearings and media articles and the net changes in CO~2~ and scientific publications within each Congress, average the Climate Extremes Index across its two years, and code a focusing event as present if one occurred in either year. Media attention and scientific publications are measured in thousands. Each model includes the lagged dependent variable, and the media, problem, and feedback indicators are lagged one Congress. Focusing events enter for both the current and the previous Congress, following @liuExplainingMediaCongressional2011. The 93rd Congress provides the lagged values for the first observation, leaving `r txt$n_congress` Congresses for estimation.
+
+Each dependent variable is a count, and three of the four are overdispersed, with variances well above their means. Across the `r txt$n_congress` Congresses, hearings have a mean of `r txt$od$hearings$mean` and a variance of `r txt$od$hearings$var`, bill introductions a mean of `r txt$od$introduced$mean` and a variance of `r txt$od$introduced$var`, and committee votes a mean of `r txt$od$committee$mean` and a variance of `r txt$od$committee$var`. A Poisson model assumes that the variance equals the mean, and overdispersion in a Poisson model produces standard errors that are too small [@cameronRegressionAnalysisCount2013]. We therefore estimate negative binomial models for hearings, bill introductions, and committee votes, and likelihood-ratio tests reject the Poisson restriction for all three (hearings `r txt$od$hearings$p`, introductions `r txt$od$introduced$p`, committee votes `r txt$od$committee$p`). Floor votes show little overdispersion, with a mean of `r txt$od$floor$mean` and a variance of `r txt$od$floor$var`, and the likelihood-ratio test does not reject the Poisson model (`r txt$od$floor$p`), so we estimate a Poisson model for floor votes. The lagged dependent variable enters as the log of the lagged count plus one, which keeps a lagged count from producing explosive predictions in a model with a log link [@cameronRegressionAnalysisCount2013].
+
+Count models are also more appropriate than linear models for these data. Congressional activity on climate change grew substantially over the period, and the log link estimates proportional effects that are comparable across Congresses with very different levels of activity. Linear models also produce negative predicted counts for between `r txt$ols_neg_min` and `r txt$ols_neg_max` Congresses for each dependent variable. Linear models, which match the specification used by @liuExplainingMediaCongressional2011, are reported in the supplemental materials and produce similar results. The supplemental materials also report a replication of the @liuExplainingMediaCongressional2011 models with the extended series.
+
+To examine whether the effect of party control changed over time, we estimate the models with an indicator for the 110th Congress forward and its interaction with Republican control. Because the 110th Congress was chosen after examining the data, we also test for a break at an unknown date with the sup-F test [@andrewsTestsParameterInstability1993]. For each candidate break, the test compares a model with and without a shift in the intercept and the effect of Republican control, and the test statistic is the largest of these F statistics. We report a second version that allows a shift in the level of activity at the candidate break in both models and tests only for a change in the effect of Republican control, which separates a change in the effect of party control from a general increase in activity. The test requires a linear model, and asymptotic critical values are unreliable with `r txt$n_congress` observations, so we estimate it by OLS and compute *p*-values with the fixed-regressor bootstrap [@hansenTestingStructuralChange2000].
+
 # Results
+
+@tbl-stages presents the count models for each stage of the agenda. Republican control is negatively associated with attention to climate change at every stage. Moving from unified Democratic to unified Republican control is associated with a `r txt$rep$Hearings$drop` percent decrease in the expected number of climate hearings (`r txt$rep$Hearings$p`). The estimates for bill introductions (`r txt$rep$Introduced$drop` percent, `r txt$rep$Introduced$p`), committee votes (`r txt$rep$Committee$drop` percent, `r txt$rep$Committee$p`), and floor votes (`r txt$rep$Floor$drop` percent, `r txt$rep$Floor$p`) are similar in size, although only the floor vote estimate is significant at conventional levels.
+
+Among the other variables, the net change in CO~2~ is positively associated with hearings (`r txt$nkl_hear$p`) and committee votes (`r txt$nkl_comm$p`). International focusing events in the current Congress (`r txt$ife_hear$p`) and the previous Congress (`r txt$ife_lag_hear$p`) are associated with more hearings, consistent with @liuExplainingMediaCongressional2011, but not with any of the legislative stages. Media attention and scientific publications are not associated with any of the four measures.
 
 ```{r}
 #| label: tbl-stages
-#| tbl-cap: "Climate Change on the Congressional Agenda, 94th-118th Congress (OLS)"
+#| tbl-cap: "Climate Change on the Congressional Agenda, 94th-118th Congress"
 tbl_stages
 ```
 
-```{r}
-#| label: tbl-stages-nb
-#| tbl-cap: "Climate Change on the Congressional Agenda, 94th-118th Congress (Count Models)"
-tbl_stages_nb
-```
+The effect of party control is not constant across the period. @fig-rep-recursive shows the coefficient on Republican control from linear models estimated on annual data beginning in 1974 and ending in each year from 1995 to 2024. For hearings and bill introductions, the estimate is small and imprecise in samples that end before 2007 and drops when the 110th Congress enters the sample. The estimates for committee and floor votes change little, likely because these pooled estimates average the post-2006 period with three decades in which party control had no effect.
 
 ```{r}
-#| label: tbl-liu-var
-#| tbl-cap: "Media and Congressional Attention to Climate Change, 1969-2024"
-tbl_liu_var
+#| label: fig-rep-recursive
+#| fig-cap: "Effect of Republican Control by Last Year in the Sample, 1974-T"
+fig_rep_recursive
 ```
 
+@tbl-break separates the two periods. Before the 110th Congress, Republican control has no association with any of the four measures. From the 110th Congress forward, moving from unified Democratic to unified Republican control is associated with `r txt$brk_post$Hearings$drop` percent fewer hearings (`r txt$brk_post$Hearings$p`), `r txt$brk_post$Committee$drop` percent fewer committee votes (`r txt$brk_post$Committee$p`), and `r txt$brk_post$Floor$drop` percent fewer floor votes (`r txt$brk_post$Floor$p`). Bill introductions are the exception, with an estimate after the 110th Congress that is negative but not significant (`r txt$brk_post$Introduced$p`).
+
 ```{r}
-#| label: tbl-liu-var-2005
-#| tbl-cap: "Media and Congressional Attention to Climate Change, 1969-2005 (cf. Liu et al. 2011)"
-tbl_liu_var_2005
+#| label: tbl-break
+#| tbl-cap: "Republican Control Before and After the 110th Congress, 94th-118th Congress"
+tbl_break
 ```
+
+@tbl-break-test reports the tests for a break at an unknown date. For hearings, committee votes, and floor votes, the most likely break is the `r txt$supf$hearings$break_at`. When the test allows a shift in the level of activity and tests only for a change in the effect of party control, it rejects stability for hearings (`r txt$supf$hearings$p_slope`) and committee votes (`r txt$supf$committee$p_slope`), but not for floor votes (`r txt$supf$floor$p_slope`). For bill introductions, the most likely break is the `r txt$supf$introduced$break_at`, and the evidence of a break is weaker (`r txt$supf$introduced$p_slope`).
+
+```{r}
+#| label: tbl-break-test
+#| tbl-cap: "Tests for a Break in the Effect of Republican Control at an Unknown Congress"
+tbl_break_test
+```
+
+Taken together, the results show that the association between Republican control and inattention to climate change emerged in the mid-2000s and is concentrated in hearings and committee votes. This pattern is likely because hearings, committee votes, and floor votes are controlled by committee chairs and party leaders, while any member can introduce a bill.
 
 \newpage
 
