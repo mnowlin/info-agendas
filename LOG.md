@@ -1,6 +1,6 @@
 # Session Log — info-agendas Project
 
-Paper title: **"Information, Power, and Agendas: Drivers of (In)Attention to Climate Change"**
+Paper title: **"Information and Agendas: Drivers of (In)Attention to Climate Change"**
 
 This log records what has been done in each working session. Update it at the end of each session.
 
@@ -77,12 +77,14 @@ issue.
   2nd ed.) to 0-Projects/info-agendas (fixed Andrews pages to 821-856);
   auto-export put them in the master bib and the manuscript now cites them by
   key.
-- **Open**: manuscript title in `info-agendas.qmd` was changed to
-  "Information and Agendas: Drivers of (In)Attention to Climate Change";
-  CLAUDE.md, README, and this log still use the old title -- confirm and
-  update. Review the drafted interpretation sentence closing Results. Intro,
-  theory, and Discussion still empty. Consider a footnote on the annual
-  break-test result.
+- **Title changed** (user confirmed final) from "Information, Power, and
+  Agendas: ..." to "Information and Agendas: Drivers of (In)Attention to
+  Climate Change" -- updated in the manuscript, supplement, CLAUDE.md,
+  README, this log, the `analysis.R` header, and the local abstract and
+  methodology memo (dated `.bak` copy left as is).
+- **Open**: review the drafted interpretation sentence closing Results.
+  Intro, theory, and Discussion still empty. Consider a footnote on the
+  annual break-test result.
 
 ### Session 8 — 2026-12-17 (Agenda-stage models: hearings, introduction, committee, floor)
 

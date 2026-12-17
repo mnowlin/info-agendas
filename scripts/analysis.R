@@ -1,6 +1,6 @@
 # analysis.R
 # Project: info-agendas
-# "Information, Power, and Agendas: Drivers of (In)Attention to Climate Change"
+# "Information and Agendas: Drivers of (In)Attention to Climate Change"
 #
 # Sourced by info-agendas.qmd. Builds the analysis objects the manuscript
 # displays (tables/figures assembled in .qmd code chunks; some inline R).

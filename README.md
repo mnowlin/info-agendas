@@ -1,4 +1,4 @@
-# Information, Power, and Agendas: Drivers of (In)Attention to Climate Change
+# Information and Agendas: Drivers of (In)Attention to Climate Change
 
 Manuscript and reproducible analysis examining how majority-party power in
 Congress shapes the legislative agenda and the information environment
